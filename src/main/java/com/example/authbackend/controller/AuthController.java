@@ -1,5 +1,7 @@
 package com.example.authbackend.controller;
 
+import java.util.Optional;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -9,40 +11,48 @@ import com.example.authbackend.repository.UserRepository;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "http://localhost:5173") // react port
+@CrossOrigin(origins = "http://localhost:5173") // allow react
 public class AuthController {
 
     @Autowired
     private UserRepository userRepository;
 
-    // ================= SIGNUP =================
+    // =========================
+    // SIGNUP
+    // =========================
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody User user) {
 
-        // check email exists
-        if (userRepository.findByEmail(user.getEmail()) != null) {
-            return ResponseEntity.badRequest().body("Email already exists");
+        // check if email already exists
+        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
+            return ResponseEntity.badRequest().body("Email already registered");
         }
 
         userRepository.save(user);
         return ResponseEntity.ok("Signup successful");
     }
 
-    // ================= LOGIN =================
+    // =========================
+    // LOGIN
+    // =========================
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody User loginUser) {
 
-        User user = userRepository.findByEmail(loginUser.getEmail());
+        Optional<User> userOptional = userRepository.findByEmail(loginUser.getEmail());
 
-        if (user == null) {
+        // email not found
+        if (userOptional.isEmpty()) {
             return ResponseEntity.badRequest().body("User not found");
         }
 
+        User user = userOptional.get();
+
+        // password check
         if (!user.getPassword().equals(loginUser.getPassword())) {
             return ResponseEntity.badRequest().body("Wrong password");
         }
 
-        // SUCCESS → send user
+        // success → send user object
         return ResponseEntity.ok(user);
     }
 }
